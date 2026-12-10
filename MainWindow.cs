@@ -39,6 +39,50 @@ public class MainWindow : Window
         Background = BgBrush;
         RequestedThemeVariant = ThemeVariant.Light;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+
+        var header = new Border
+        {
+            Padding = new Thickness(28, 20),
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops =
+              {
+                  new GradientStop(Color.Parse("#4F46E5"), 0),
+                  new GradientStop(Color.Parse("#7C3AED"), 0.6),
+                  new GradientStop(Color.Parse("#DB2777"), 1)
+              }
+            },
+            Child = new StackPanel
+            {
+                Spacing = 4,
+                Children =
+              {
+                  new TextBlock
+                  {
+                      Text = "Students Management System",
+                      FontSize = 26,
+                      FontWeight = FontWeight.Bold,
+                      Foreground = Brushes.White
+                  },
+                  new TextBlock
+                  {
+                      Text = "Add, edit, search and manage your students",
+                      FontSize = 14,
+                      Foreground = Hex("#E0E7FF")
+                  }
+              }
+            }
+        };
+
+
+        var root = new DockPanel();
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
+
+        Content = root;
     }
     private static IBrush Hex(string hex) => new SolidColorBrush(Color.Parse(hex));
 }
