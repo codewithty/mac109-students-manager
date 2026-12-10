@@ -28,6 +28,8 @@ public class MainWindow : Window
     private static readonly IBrush DangerBrush = Hex("#DC2626");
 
     private static readonly string[] AvatarColors = { "#4F46E5", "#0EA5E9", "#16A34A", "#F59E0B", "#DB2777", "#7C3AED", "#0D9488" };
+
+    private readonly TextBlock lblStatus;
     
     public MainWindow() // constructor
     {
@@ -77,10 +79,28 @@ public class MainWindow : Window
             }
         };
 
+        lblStatus = new TextBlock
+        {
+            Text = "Ready.",
+            Foreground = TextMuted,
+            FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var statusBar = new Border
+        {
+            Background = CardBrush,
+            BorderBrush = BorderBrushC,
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(20, 8),
+            Child = lblStatus
+        };
+
 
         var root = new DockPanel();
+        DockPanel.SetDock(statusBar, Dock.Bottom);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
+        root.Children.Add(statusBar);
 
         Content = root;
     }
