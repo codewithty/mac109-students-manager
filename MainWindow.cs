@@ -73,6 +73,11 @@ public class MainWindow : Window
         btnUpdate.IsEnabled = false;
         btnDelete.IsEnabled = false;
 
+        btnAdd.Click    += (_, _) => AddStudent();
+        btnUpdate.Click += (_, _) => UpdateStudent();
+        btnDelete.Click += (_, _) => DeleteStudent();
+        btnClear.Click  += (_, _) => { ClearForm(); ShowStatus("Form cleared.", false); };
+
         var buttonGrid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("*,*"),
@@ -136,6 +141,13 @@ public class MainWindow : Window
             Background = Brushes.Transparent,
             ItemTemplate = new FuncDataTemplate<Student>((s, _) => BuildStudentRow(s))
         };
+        lstStudents.SelectionChanged += (_, _) => OnSelectionChanged();
+
+        // Make each row fill the list's full width so the age badge sits on the right
+        lstStudents.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
+        {
+            Setters = { new Setter(ListBoxItem.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) }
+        });
 
         lblEmpty = new TextBlock
         {
@@ -250,6 +262,96 @@ public class MainWindow : Window
         SeedSampleData();
     }
 
+    // ═════════════ Actions ═════════════
+
+    private void AddStudent()
+    {
+        if (!TryReadForm(null, out var student)) return;
+
+        allStudents.Add(student);
+        RefreshList();
+        ClearForm();
+        ShowStatus($"Student \"{student.Name}\" added.", false);
+    }
+
+    private void UpdateStudent()
+    {
+        if (lstStudents.SelectedItem is not Student selected)
+        {
+            ShowStatus("Select a student to update.", true);
+            return;
+        }
+        if (!TryReadForm(selected.Id, out var updated)) return;
+
+        int index = allStudents.FindIndex(s => s.Id == selected.Id);
+        if (index >= 0) allStudents[index] = updated;
+
+        RefreshList();
+        ClearForm();
+        ShowStatus($"Student \"{updated.Name}\" updated.", false);
+    }
+
+    private void DeleteStudent()
+    {
+        if (lstStudents.SelectedItem is not Student selected)
+        {
+            ShowStatus("Select a student to delete.", true);
+            return;
+        }
+
+        allStudents.RemoveAll(s => s.Id == selected.Id);
+        RefreshList();
+        ClearForm();
+        ShowStatus($"Student \"{selected.Name}\" deleted.", false);
+    }
+
+    private void OnSelectionChanged()
+    {
+        bool hasSelection = lstStudents.SelectedItem is Student;
+        btnUpdate.IsEnabled = hasSelection;
+        btnDelete.IsEnabled = hasSelection;
+
+        if (lstStudents.SelectedItem is Student s)
+        {
+            txtName.Text = s.Name;
+            txtId.Text = s.Id;
+            txtAge.Text = s.Age.ToString();
+            ShowStatus($"Editing \"{s.Name}\".", false);
+        }
+    }
+
+    // Validates the form. excludeId = the ID being edited (so it doesn't count as a duplicate).
+    private bool TryReadForm(string? excludeId, out Student student)
+    {
+        student = null!;
+        string name = (txtName.Text ?? "").Trim();
+        string id = (txtId.Text ?? "").Trim();
+        string ageText = (txtAge.Text ?? "").Trim();
+
+        if (name.Length == 0) { ShowStatus("Name is required.", true); txtName.Focus(); return false; }
+        if (id.Length == 0)   { ShowStatus("ID is required.", true);   txtId.Focus();   return false; }
+
+        if (!int.TryParse(ageText, out int age) || age < 1 || age > 120)
+        {
+            ShowStatus("Age must be a whole number between 1 and 120.", true);
+            txtAge.Focus();
+            return false;
+        }
+
+        bool duplicate = allStudents.Any(s =>
+            string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(s.Id, excludeId, StringComparison.OrdinalIgnoreCase));
+        if (duplicate)
+        {
+            ShowStatus($"A student with ID \"{id}\" already exists.", true);
+            txtId.Focus();
+            return false;
+        }
+
+        student = new Student(name, id, age);
+        return true;
+    }
+
     private void RefreshList()
     {
         string filter = (txtSearch?.Text ?? "").Trim();
@@ -266,6 +368,21 @@ public class MainWindow : Window
         lblEmpty.IsVisible = visibleStudents.Count == 0;
         lblTotal.Text = allStudents.Count.ToString();
         lblAvgAge.Text = allStudents.Count == 0 ? "—" : allStudents.Average(s => s.Age).ToString("0.0");
+    }
+
+    private void ClearForm()
+    {
+        txtName.Text = "";
+        txtId.Text = "";
+        txtAge.Text = "";
+        lstStudents.SelectedItem = null;
+        txtName.Focus();
+    }
+
+    private void ShowStatus(string message, bool isError)
+    {
+        lblStatus.Text = message;
+        lblStatus.Foreground = isError ? DangerBrush : SuccessBrush;
     }
 
     private void SeedSampleData()
@@ -289,7 +406,10 @@ public class MainWindow : Window
                   .Take(2)
                   .Select(w => char.ToUpper(w[0])));
 
-        var avatarColor = Hex(AvatarColors[Math.Abs(s.Id.GetHashCode()) % AvatarColors.Length]);
+        // Stable hash (string.GetHashCode is randomized each run), so an ID keeps the same color
+        int hash = 0;
+        foreach (char c in s.Id) hash = unchecked(hash * 31 + c);
+        var avatarColor = Hex(AvatarColors[Math.Abs(hash % AvatarColors.Length)]);
 
         var avatar = new Border
         {
