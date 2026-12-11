@@ -35,6 +35,10 @@ public class MainWindow : Window
 
 
     private readonly TextBlock lblStatus;
+    private readonly Button btnAdd;
+    private readonly Button btnUpdate;
+    private readonly Button btnDelete;
+    private readonly Button btnClear;
 
     public MainWindow() // constructor
     {
@@ -50,6 +54,26 @@ public class MainWindow : Window
         txtName = MakeInput("Enter student name....");
         txtId   = MakeInput("Enter student ID....");
         txtAge  = MakeInput("Enter student Age....");
+
+        // ---------- Buttons ----------
+        btnAdd    = MakeButton("Add Student", "#16A34A", "#15803D");
+        btnUpdate = MakeButton("Update",      "#4F46E5", "#4338CA");
+        btnDelete = MakeButton("Delete",      "#DC2626", "#B91C1C");
+        btnClear  = MakeButton("Clear",       "#64748B", "#475569");
+
+        btnUpdate.IsEnabled = false;
+        btnDelete.IsEnabled = false;
+
+        var buttonGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,*"),
+            RowDefinitions = new RowDefinitions("Auto,Auto"),
+            Margin = new Thickness(-4, 10, -4, 0)
+        };
+        Place(buttonGrid, btnAdd, 0, 0);
+        Place(buttonGrid, btnUpdate, 0, 1);
+        Place(buttonGrid, btnDelete, 1, 0);
+        Place(buttonGrid, btnClear, 1, 1);
 
         var form = new StackPanel { Spacing = 8 };
         form.Children.Add(new TextBlock
@@ -72,6 +96,7 @@ public class MainWindow : Window
         form.Children.Add(txtId);
         form.Children.Add(MakeLabel("Age"));
         form.Children.Add(txtAge);
+        form.Children.Add(buttonGrid);
 
         var formCard = MakeCard(form);
         formCard.Margin = new Thickness(0, 0, 20, 0);
@@ -176,5 +201,38 @@ public class MainWindow : Window
         Foreground = TextDark,
         Margin = new Thickness(0, 6, 0, 0)
     };
+
+    private static Button MakeButton(string text, string color, string hoverColor)
+    {
+        var b = new Button
+        {
+            Content = text,
+            Background = Hex(color),
+            Foreground = Brushes.White,
+            FontWeight = FontWeight.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            Padding = new Thickness(0, 11),
+            CornerRadius = new CornerRadius(8),
+            Margin = new Thickness(4)
+        };
+
+        // Keep our colors when hovering/pressing/disabled (overrides the Fluent theme defaults)
+        b.Resources["ButtonBackgroundPointerOver"] = Hex(hoverColor);
+        b.Resources["ButtonForegroundPointerOver"] = Brushes.White;
+        b.Resources["ButtonBackgroundPressed"] = Hex(hoverColor);
+        b.Resources["ButtonForegroundPressed"] = Brushes.White;
+        b.Resources["ButtonBackgroundDisabled"] = Hex("#CBD5E1");
+        b.Resources["ButtonForegroundDisabled"] = Brushes.White;
+        return b;
+    }
+
+    private static void Place(Grid grid, Control control, int row, int col)
+    {
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, col);
+        grid.Children.Add(control);
+    }
+
     private static IBrush Hex(string hex) => new SolidColorBrush(Color.Parse(hex));
 }
