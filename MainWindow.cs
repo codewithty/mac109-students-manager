@@ -32,6 +32,8 @@ public class MainWindow : Window
     private readonly TextBox txtName;
     private readonly TextBox txtId;
     private readonly TextBox txtAge;
+    private readonly TextBlock lblTotal;
+    private readonly TextBlock lblAvgAge;
 
 
     private readonly TextBlock lblStatus;
@@ -101,13 +103,35 @@ public class MainWindow : Window
         var formCard = MakeCard(form);
         formCard.Margin = new Thickness(0, 0, 20, 0);
 
+        // ---------- Stats cards ----------
+        var totalCard = MakeStatCard("Total Students", "0", PrimaryBrush, out lblTotal);
+        var avgCard   = MakeStatCard("Average Age", "—", SuccessBrush, out lblAvgAge);
+
+        var statsGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,*"),
+            Margin = new Thickness(0, 0, 0, 16)
+        };
+        totalCard.Margin = new Thickness(0, 0, 8, 0);
+        avgCard.Margin = new Thickness(8, 0, 0, 0);
+        Grid.SetColumn(totalCard, 0);
+        Grid.SetColumn(avgCard, 1);
+        statsGrid.Children.Add(totalCard);
+        statsGrid.Children.Add(avgCard);
+
+        var rightSide = new DockPanel();
+        DockPanel.SetDock(statsGrid, Dock.Top);
+        rightSide.Children.Add(statsGrid);
+
         var body = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("340,*"),
             Margin = new Thickness(20)
         };
         Grid.SetColumn(formCard, 0);
+        Grid.SetColumn(rightSide, 1);
         body.Children.Add(formCard);
+        body.Children.Add(rightSide);
 
         var header = new Border
         {
@@ -182,6 +206,32 @@ public class MainWindow : Window
         BoxShadow = BoxShadows.Parse("0 4 14 0 #1A0F172A"),
         Child = child
     };
+
+    private static Border MakeStatCard(string title, string value, IBrush accent, out TextBlock valueBlock)
+    {
+        valueBlock = new TextBlock
+        {
+            Text = value,
+            FontSize = 30,
+            FontWeight = FontWeight.Bold,
+            Foreground = accent
+        };
+
+        var content = new StackPanel
+        {
+            Children =
+            {
+                new TextBlock { Text = title, FontSize = 13, Foreground = TextMuted },
+                valueBlock
+            }
+        };
+
+        var card = MakeCard(content);
+        card.Padding = new Thickness(18, 14);
+        card.BorderThickness = new Thickness(5, 1, 1, 1); // colored accent stripe on the left
+        card.BorderBrush = accent;
+        return card;
+    }
 
     private static TextBox MakeInput(string placeholder) => new()
     {
