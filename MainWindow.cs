@@ -29,8 +29,13 @@ public class MainWindow : Window
 
     private static readonly string[] AvatarColors = { "#4F46E5", "#0EA5E9", "#16A34A", "#F59E0B", "#DB2777", "#7C3AED", "#0D9488" };
 
+    private readonly TextBox txtName;
+    private readonly TextBox txtId;
+    private readonly TextBox txtAge;
+
+
     private readonly TextBlock lblStatus;
-    
+
     public MainWindow() // constructor
     {
         Title = "Students Management System";
@@ -42,6 +47,42 @@ public class MainWindow : Window
         RequestedThemeVariant = ThemeVariant.Light;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
+        txtName = MakeInput("Enter student name....");
+        txtId   = MakeInput("Enter student ID....");
+        txtAge  = MakeInput("Enter student Age....");
+
+        var form = new StackPanel { Spacing = 8 };
+        form.Children.Add(new TextBlock
+        {
+            Text = "Student Form",
+            FontSize = 22,
+            FontWeight = FontWeight.Bold,
+            Foreground = TextDark
+        });
+        form.Children.Add(new TextBlock
+        {
+            Text = "Fill in the details, then add or update.",
+            FontSize = 13,
+            Foreground = TextMuted,
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+        form.Children.Add(MakeLabel("Name"));
+        form.Children.Add(txtName);
+        form.Children.Add(MakeLabel("ID"));
+        form.Children.Add(txtId);
+        form.Children.Add(MakeLabel("Age"));
+        form.Children.Add(txtAge);
+
+        var formCard = MakeCard(form);
+        formCard.Margin = new Thickness(0, 0, 20, 0);
+
+        var body = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("340,*"),
+            Margin = new Thickness(20)
+        };
+        Grid.SetColumn(formCard, 0);
+        body.Children.Add(formCard);
 
         var header = new Border
         {
@@ -101,8 +142,39 @@ public class MainWindow : Window
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
         root.Children.Add(statusBar);
+        root.Children.Add(body);
 
         Content = root;
     }
+
+    private static Border MakeCard(Control child) => new()
+    {
+        Background = CardBrush,
+        CornerRadius = new CornerRadius(14),
+        Padding = new Thickness(22),
+        BorderBrush = BorderBrushC,
+        BorderThickness = new Thickness(1),
+        BoxShadow = BoxShadows.Parse("0 4 14 0 #1A0F172A"),
+        Child = child
+    };
+
+    private static TextBox MakeInput(string placeholder) => new()
+    {
+        PlaceholderText = placeholder,
+        CornerRadius = new CornerRadius(8),
+        Padding = new Thickness(12, 9),
+        FontSize = 14,
+        Background = Hex("#F8FAFC"),
+        BorderBrush = BorderBrushC
+    };
+
+    private static TextBlock MakeLabel(string text) => new()
+    {
+        Text = text,
+        FontSize = 13,
+        FontWeight = FontWeight.SemiBold,
+        Foreground = TextDark,
+        Margin = new Thickness(0, 6, 0, 0)
+    };
     private static IBrush Hex(string hex) => new SolidColorBrush(Color.Parse(hex));
 }
