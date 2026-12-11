@@ -10,7 +10,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 //^^Libraies In Use
 
-namespace StudentsManager;
+namespace MyStudioApp;
 
 
 public record Student(string Name, string Id, int Age);

@@ -1,7 +1,7 @@
 ﻿using Avalonia;
 using System;
 
-namespace StudentsManager;
+namespace MyStudioApp;
 
 class Program
 {
