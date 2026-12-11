@@ -32,6 +32,9 @@ public class MainWindow : Window
     private readonly TextBox txtName;
     private readonly TextBox txtId;
     private readonly TextBox txtAge;
+    private readonly TextBox txtSearch;
+    private readonly ListBox lstStudents;
+    private readonly TextBlock lblEmpty;
     private readonly TextBlock lblTotal;
     private readonly TextBlock lblAvgAge;
 
@@ -41,6 +44,10 @@ public class MainWindow : Window
     private readonly Button btnUpdate;
     private readonly Button btnDelete;
     private readonly Button btnClear;
+
+    // ───────────── Data ─────────────
+    private readonly List<Student> allStudents = new();
+    private readonly ObservableCollection<Student> visibleStudents = new();
 
     public MainWindow() // constructor
     {
@@ -119,9 +126,54 @@ public class MainWindow : Window
         statsGrid.Children.Add(totalCard);
         statsGrid.Children.Add(avgCard);
 
+        // ---------- Search + list ----------
+        txtSearch = MakeInput("Search by name or ID...");
+        txtSearch.TextChanged += (_, _) => RefreshList();
+
+        lstStudents = new ListBox
+        {
+            ItemsSource = visibleStudents,
+            Background = Brushes.Transparent,
+            ItemTemplate = new FuncDataTemplate<Student>((s, _) => BuildStudentRow(s))
+        };
+
+        lblEmpty = new TextBlock
+        {
+            Text = "No students found.",
+            Foreground = TextMuted,
+            FontSize = 15,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsVisible = false
+        };
+
+        var listArea = new Panel();
+        listArea.Children.Add(lstStudents);
+        listArea.Children.Add(lblEmpty);
+
+        var listHeader = new TextBlock
+        {
+            Text = "Student List",
+            FontSize = 18,
+            FontWeight = FontWeight.Bold,
+            Foreground = TextDark,
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+
+        var listPanel = new DockPanel();
+        DockPanel.SetDock(listHeader, Dock.Top);
+        DockPanel.SetDock(txtSearch, Dock.Top);
+        txtSearch.Margin = new Thickness(0, 0, 0, 12);
+        listPanel.Children.Add(listHeader);
+        listPanel.Children.Add(txtSearch);
+        listPanel.Children.Add(listArea);
+
+        var listCard = MakeCard(listPanel);
+
         var rightSide = new DockPanel();
         DockPanel.SetDock(statsGrid, Dock.Top);
         rightSide.Children.Add(statsGrid);
+        rightSide.Children.Add(listCard);
 
         var body = new Grid
         {
@@ -194,6 +246,102 @@ public class MainWindow : Window
         root.Children.Add(body);
 
         Content = root;
+
+        SeedSampleData();
+    }
+
+    private void RefreshList()
+    {
+        string filter = (txtSearch?.Text ?? "").Trim();
+
+        visibleStudents.Clear();
+        foreach (var s in allStudents.Where(s =>
+                     filter.Length == 0 ||
+                     s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                     s.Id.Contains(filter, StringComparison.OrdinalIgnoreCase)))
+        {
+            visibleStudents.Add(s);
+        }
+
+        lblEmpty.IsVisible = visibleStudents.Count == 0;
+        lblTotal.Text = allStudents.Count.ToString();
+        lblAvgAge.Text = allStudents.Count == 0 ? "—" : allStudents.Average(s => s.Age).ToString("0.0");
+    }
+
+    private void SeedSampleData()
+    {
+        allStudents.Add(new Student("Amina Benali", "1001", 20));
+        allStudents.Add(new Student("John Smith", "1002", 22));
+        allStudents.Add(new Student("Maria Garcia", "1003", 19));
+        allStudents.Add(new Student("Youssef Alaoui", "1004", 24));
+        RefreshList();
+    }
+
+    // ═════════════ UI builders ═════════════
+
+    // One row in the student list: colored avatar, name, ID, and an age badge
+    private Control BuildStudentRow(Student? s)
+    {
+        if (s is null) return new TextBlock();
+
+        string initials = string.Concat(
+            s.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                  .Take(2)
+                  .Select(w => char.ToUpper(w[0])));
+
+        var avatarColor = Hex(AvatarColors[Math.Abs(s.Id.GetHashCode()) % AvatarColors.Length]);
+
+        var avatar = new Border
+        {
+            Width = 42,
+            Height = 42,
+            CornerRadius = new CornerRadius(21),
+            Background = avatarColor,
+            Child = new TextBlock
+            {
+                Text = initials,
+                Foreground = Brushes.White,
+                FontWeight = FontWeight.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+
+        var info = new StackPanel
+        {
+            Margin = new Thickness(12, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = s.Name, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = TextDark },
+                new TextBlock { Text = $"ID: {s.Id}", FontSize = 12, Foreground = TextMuted }
+            }
+        };
+
+        var ageBadge = new Border
+        {
+            Background = Hex("#EEF2FF"),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(10, 4),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = $"{s.Age} yrs",
+                FontSize = 12,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = PrimaryBrush
+            }
+        };
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Grid.SetColumn(avatar, 0);
+        Grid.SetColumn(info, 1);
+        Grid.SetColumn(ageBadge, 2);
+        row.Children.Add(avatar);
+        row.Children.Add(info);
+        row.Children.Add(ageBadge);
+
+        return new Border { Padding = new Thickness(4, 6), Child = row };
     }
 
     private static Border MakeCard(Control child) => new()
